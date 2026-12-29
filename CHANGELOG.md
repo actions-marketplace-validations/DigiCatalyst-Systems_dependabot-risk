@@ -11,6 +11,64 @@ you want to choose when that happens.
 
 ---
 
+## [v1.2.3](https://github.com/DigiCatalyst-Systems/dependabot-risk/releases/tag/v1.2.3) — 2026-11-27 — v1.2.3 - patch bundled undici advisories
+
+A security release. The bundled `dist/index.js` ships undici 6.29.1 (was 6.28.0), which the action uses for every GitHub API call through `@actions/github`. No behaviour changes.
+
+### Security
+
+undici 6.28.0 to 6.29.1 fixes these advisories in the bundled code:
+
+| Severity | Advisory | Issue |
+|---|---|---|
+| high | [GHSA-2m5v-pch6-74hx](https://github.com/advisories/GHSA-2m5v-pch6-74hx) | TLS certificate validation bypass via dropped tls options in Agent |
+| high | [GHSA-qrxm-fqhp-jwvm](https://github.com/advisories/GHSA-qrxm-fqhp-jwvm) | Denial of Service via TLS 1.2 certificate-changing renegotiation |
+| high | [GHSA-xjj6-f33q-929c](https://github.com/advisories/GHSA-xjj6-f33q-929c) | Denial of Service via unhandled error on excessive content-encodings |
+| high | [GHSA-rfgv-xxqx-mfg5](https://github.com/advisories/GHSA-rfgv-xxqx-mfg5) | Denial of Service via unrequested WebSocket subprotocol |
+| moderate | [GHSA-4qv8-2p9j-2685](https://github.com/advisories/GHSA-4qv8-2p9j-2685) | Denial of Service via unbounded memory in the EventSource parser |
+| moderate | [GHSA-9fm3-97px-rjf6](https://github.com/advisories/GHSA-9fm3-97px-rjf6) | WebSocket client Denial of Service via unbounded automatic PONG buffering |
+| moderate | [GHSA-3wwx-pv8p-q78v](https://github.com/advisories/GHSA-3wwx-pv8p-q78v) | Denial of Service via unhandled error in WebSocket permessage-deflate decompression |
+| low | [GHSA-r53p-7pc4-xj5r](https://github.com/advisories/GHSA-r53p-7pc4-xj5r) | Downstream response splitting via retry interceptor |
+
+The action only talks to the GitHub API, so practical exposure was low, but every advisory above is now out of the code your workflow runs.
+
+### Maintenance
+
+- `npm audit` is clean. The remaining fixes (proxy-addr, body-parser, zod, the MCP SDK, hono, fast-uri, ip-address, qs) were in install-time dependencies that are not part of `dist/index.js`.
+- `actions/setup-node` 7.1.0 and `@types/node` 26.6.11 in CI.
+
+### Upgrading
+
+Workflows on `@v1` pick this up automatically. Workflows pinned to the v1.2.2 commit SHA need the new SHA: `c8e6aaa81ae26a08854f6414bd55081efa42c787`.
+
+---
+
+114 tests. Verify the bundle with `gh attestation verify dist/index.js --repo DigiCatalyst-Systems/dependabot-risk`.
+
+---
+
+## [v1.2.2](https://github.com/DigiCatalyst-Systems/dependabot-risk/releases/tag/v1.2.2) — 2026-11-27 — v1.2.2 - route Dependabot pull requests by their branch
+
+A public workflow running this action with `ecosystem: auto` got a report in which every npm package read `could not check — PyPI returned 404 for lucide-react`. The input was passed to the analyzer unchecked, and the analyzer sends anything that is not npm to PyPI.
+
+### Fixed
+
+- **Dependabot pull requests are routed by their branch.** Dependabot names its package manager in the head branch (`dependabot/npm_and_yarn/...`, `dependabot/pip/...`, `dependabot/github_actions/...`), and that settles the registry for every package in the pull request. It now takes precedence over the `ecosystem` input and over anything read from a package name. An npm bump in the `frontend/` folder of a Python repository goes to npm without any configuration. Both `/` and `-` branch separators are read.
+
+- **Docker images are no longer mistaken for actions.** A slashed name such as `bitnami/redis` looks exactly like an action reference, so a Docker bump was analyzed as a GitHub Action and its Scope column said `CI`. The branch now names it Docker. Bundler, Cargo, Composer, Go modules, Gradle, Helm, Maven, NuGet, Terraform and the other managers this action does not cover are named the same way, instead of being sent to a registry that cannot hold them. A manager the action has never heard of falls back to the previous behaviour.
+
+- **The `ecosystem` input is validated.** It is trimmed and case-insensitive, so `PyPI` works. Any value other than `npm` or `pypi` raises one warning, and a package the pull request does not place is reported as unchecked, with a hint to set the input, rather than sent to a guessed registry. Unchecked packages count as `review`, so they never become `safe-to-automerge`.
+
+### Upgrading
+
+Workflows on `@v1` pick this up automatically. Workflows pinned to the v1.2.1 commit SHA need the new SHA: `4c78cac01fa2a28a49081514a9fc637120ec71dc`.
+
+---
+
+114 tests. Renovate pull requests, and pull requests opened by people, behave as before when `ecosystem` is `npm` or `pypi`.
+
+---
+
 ## [v1.2.1](https://github.com/DigiCatalyst-Systems/dependabot-risk/releases/tag/v1.2.1) — 2026-09-04 — name unsupported ecosystems instead of 404ing
 
 A study of 2,447 merged Dependabot pull requests across 39 repositories found that 23% of package analyses were failing. They turned out to be three separate defects wearing the same error message.
